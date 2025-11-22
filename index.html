@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>班級學生點名系統</title>
+    <style>
+        :root {
+            --primary-color: #4a90e2;
+            --present-color: #2ecc71;
+            --absent-color: #e74c3c;
+            --late-color: #f39c12;
+            --leave-color: #95a5a6;
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --text-color: #333;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Microsoft JhengHei", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 20px;
+            color: var(--text-color);
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        /* 頂部資訊區 */
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        h1 {
+            margin: 0 0 10px 0;
+            font-size: 1.8rem;
+            color: var(--primary-color);
+        }
+
+        .date-display {
+            color: #666;
+            font-size: 1rem;
+        }
+
+        /* 控制面板與統計 */
+        .dashboard {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--card-bg);
+            padding: 15px 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            position: sticky;
+            top: 10px;
+            z-index: 100;
+        }
+
+        .stats {
+            display: flex;
+            gap: 15px;
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+        
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .stat-present { color: var(--present-color); }
+        .stat-absent { color: var(--absent-color); }
+        .stat-other { color: var(--late-color); }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: bold;
+            transition: transform 0.1s, opacity 0.2s;
+            color: white;
+        }
+
+        button:active { transform: scale(0.96); }
+        button:hover { opacity: 0.9; }
+
+        .btn-copy { background-color: var(--primary-color); }
+        .btn-reset { background-color: #607d8b; }
+        .btn-all { background-color: var(--present-color); }
+
+        /* 學生卡片網格 */
+        .student-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .student-card {
+            background: var(--card-bg);
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            border-left: 6px solid #ddd; /* 預設顏色 */
+            transition: all 0.3s ease;
+        }
+
+        .student-name {
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin-bottom: 12px;
+        }
+
+        /* 狀態按鈕群組 */
+        .status-options {
+            display: flex;
+            width: 100%;
+            gap: 4px;
+        }
+
+        .status-btn {
+            flex: 1;
+            padding: 8px 0;
+            font-size: 0.9rem;
+            background: #f0f0f0;
+            color: #666;
+            border-radius: 4px;
+            text-align: center;
+        }
+
+        /* 動態樣式：根據狀態改變卡片與按鈕 */
+        
+        /* 出席 */
+        .student-card[data-status="present"] { border-left-color: var(--present-color); }
+        .student-card[data-status="present"] .btn-p { background: var(--present-color); color: white; }
+
+        /* 缺席 */
+        .student-card[data-status="absent"] { border-left-color: var(--absent-color); background-color: #fff5f5; }
+        .student-card[data-status="absent"] .btn-a { background: var(--absent-color); color: white; }
+
+        /* 遲到 */
+        .student-card[data-status="late"] { border-left-color: var(--late-color); }
+        .student-card[data-status="late"] .btn-l { background: var(--late-color); color: white; }
+
+        /* 請假 */
+        .student-card[data-status="leave"] { border-left-color: var(--leave-color); opacity: 0.8; }
+        .student-card[data-status="leave"] .btn-o { background: var(--leave-color); color: white; }
+
+        /* RWD 手機適配 */
+        @media (max-width: 600px) {
+            .dashboard { flex-direction: column; align-items: stretch; }
+            .stats { justify-content: space-around; margin-bottom: 10px; font-size: 1rem; }
+            .actions { display: grid; grid-template-columns: 1fr 1fr 1fr; }
+            .actions button { padding: 12px 5px; font-size: 0.9rem; }
+            .student-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+            .student-name { font-size: 1.1rem; }
+            .status-btn { font-size: 0.8rem; padding: 6px 0; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>📋 班級點名系統</h1>
+        <div class="date-display" id="currentDate"></div>
+    </header>
+
+    <div class="dashboard">
+        <div class="stats">
+            <div class="stat-item stat-present">實到: <span id="countPresent">0</span></div>
+            <div class="stat-item stat-absent">缺席: <span id="countAbsent">0</span></div>
+            <div class="stat-item stat-other">其他: <span id="countOther">0</span></div>
+        </div>
+        <div class="actions">
+            <button class="btn-all" onclick="markAllPresent()">全班出席</button>
+            <button class="btn-copy" onclick="generateReport()">複製報告</button>
+            <button class="btn-reset" onclick="resetData()">重置</button>
+        </div>
+    </div>
+
+    <div id="studentList" class="student-grid">
+        <!-- 學生卡片將由 JavaScript 動態生成 -->
+    </div>
+</div>
+
+<script>
+    // --- 系統設定與資料 ---
+    const TOTAL_STUDENTS = 30;
+    const STORAGE_KEY = 'class_attendance_v1';
+    
+    // 狀態定義
+    const STATUS = {
+        PRESENT: 'present',
+        ABSENT: 'absent',
+        LATE: 'late',
+        LEAVE: 'leave',
+        UNKNOWN: 'unknown'
+    };
+
+    // 學生資料陣列
+    let students = [];
+
+    // --- 初始化 ---
+    window.onload = function() {
+        displayDate();
+        loadData();
+        renderApp();
+    };
+
+    function displayDate() {
+        const now = new Date();
+        const days = ['日', '一', '二', '三', '四', '五', '六'];
+        const str = `${now.getFullYear()}/${now.getMonth() + 1}/${now.getDate()} (週${days[now.getDay()]})`;
+        document.getElementById('currentDate').innerText = str;
+    }
+
+    // --- 資料處理 ---
+    function loadData() {
+        const savedData = localStorage.getItem(STORAGE_KEY);
+        if (savedData) {
+            students = JSON.parse(savedData);
+        } else {
+            initializeStudents();
+        }
+    }
+
+    function initializeStudents() {
+        students = [];
+        for (let i = 1; i <= TOTAL_STUDENTS; i++) {
+            students.push({
+                id: i,
+                name: `${i}號`,
+                status: STATUS.UNKNOWN // 預設為未點名，或者您可以預設 STATUS.PRESENT
+            });
+        }
+        saveData();
+    }
+
+    function saveData() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(students));
+        updateStats();
+    }
+
+    function resetData() {
+        if(confirm("確定要重置所有點名紀錄嗎？")) {
+            initializeStudents();
+            renderApp();
+        }
+    }
+
+    // --- 核心邏輯 ---
+    
+    // 更新單一學生狀態
+    function setStatus(id, newStatus) {
+        const student = students.find(s => s.id === id);
+        if (student) {
+            student.status = newStatus;
+            saveData();
+            updateCardVisual(id, newStatus);
+        }
+    }
+
+    // 全班出席
+    function markAllPresent() {
+        students.forEach(s => s.status = STATUS.PRESENT);
+        saveData();
+        renderApp(); // 全部重繪比較快
+    }
+
+    // 產生統計數據
+    function updateStats() {
+        const present = students.filter(s => s.status === STATUS.PRESENT).length;
+        const absent = students.filter(s => s.status === STATUS.ABSENT).length;
+        const late = students.filter(s => s.status === STATUS.LATE).length;
+        const leave = students.filter(s => s.status === STATUS.LEAVE).length;
+
+        document.getElementById('countPresent').innerText = present;
+        document.getElementById('countAbsent').innerText = absent;
+        // 其他包含遲到與請假
+        document.getElementById('countOther').innerText = late + leave;
+    }
+
+    // 產生文字報告並複製
+    function generateReport() {
+        const now = new Date();
+        const dateStr = `${now.getMonth() + 1}/${now.getDate()}`;
+        
+        const absentList = students.filter(s => s.status === STATUS.ABSENT).map(s => s.name).join('、');
+        const lateList = students.filter(s => s.status === STATUS.LATE).map(s => s.name).join('、');
+        const leaveList = students.filter(s => s.status === STATUS.LEAVE).map(s => s.name).join('、');
+        
+        const presentCount = students.filter(s => s.status === STATUS.PRESENT).length;
+
+        let report = `【點名回報】 ${dateStr}\n`;
+        report += `應到: ${TOTAL_STUDENTS}人\n`;
+        report += `實到: ${presentCount}人\n`;
+        
+        if (absentList) report += `🔴 缺席: ${absentList}\n`;
+        if (lateList) report += `🟠 遲到: ${lateList}\n`;
+        if (leaveList) report += `⚪ 請假: ${leaveList}\n`;
+        
+        if (!absentList && !lateList && !leaveList) {
+            report += "✅ 全員到齊\n";
+        }
+
+        // 複製到剪貼簿
+        navigator.clipboard.writeText(report).then(() => {
+            alert("報告已複製！\n\n" + report);
+        }).catch(err => {
+            console.error('複製失敗', err);
+            alert("複製失敗，請手動複製：\n" + report);
+        });
+    }
+
+    // --- 畫面渲染 (Render) ---
+    function renderApp() {
+        const container = document.getElementById('studentList');
+        container.innerHTML = '';
+
+        students.forEach(student => {
+            const card = document.createElement('div');
+            card.className = 'student-card';
+            card.dataset.id = student.id;
+            card.dataset.status = student.status;
+            
+            // HTML 結構
+            card.innerHTML = `
+                <div class="student-name">${student.name}</div>
+                <div class="status-options">
+                    <button class="status-btn btn-p" onclick="setStatus(${student.id}, '${STATUS.PRESENT}')">到</button>
+                    <button class="status-btn btn-a" onclick="setStatus(${student.id}, '${STATUS.ABSENT}')">缺</button>
+                    <button class="status-btn btn-l" onclick="setStatus(${student.id}, '${STATUS.LATE}')">遲</button>
+                    <button class="status-btn btn-o" onclick="setStatus(${student.id}, '${STATUS.LEAVE}')">假</button>
+                </div>
+            `;
+            container.appendChild(card);
+        });
+
+        updateStats();
+    }
+
+    // 為了效能，只更新單一卡片的樣式而不重繪整個列表
+    function updateCardVisual(id, status) {
+        const card = document.querySelector(`.student-card[data-id="${id}"]`);
+        if (card) {
+            card.dataset.status = status;
+        }
+        updateStats();
+    }
+</script>
+
+</body>
+</html>
